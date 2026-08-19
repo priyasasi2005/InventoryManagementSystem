@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Stockroom — Inventory Control</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark">▣</span>
+      <div class="brand-text">
+        <span class="brand-name">STOCKROOM</span>
+        <span class="brand-sub">inventory control</span>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item is-active" data-view="dashboard">
+        <span class="nav-idx">01</span> Dashboard
+      </button>
+      <button class="nav-item" data-view="products">
+        <span class="nav-idx">02</span> Products
+      </button>
+      <button class="nav-item" data-view="log">
+        <span class="nav-idx">03</span> Stock Log
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="status-dot" id="connStatus"></div>
+      <span id="connLabel">connecting…</span>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- DASHBOARD VIEW -->
+    <section class="view is-active" id="view-dashboard">
+      <header class="view-head">
+        <h1>Dashboard</h1>
+        <p class="view-sub">Manifest overview — updated on every stock movement.</p>
+      </header>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <span class="stat-label">SKUs Tracked</span>
+          <span class="stat-value" id="statSkus">–</span>
+          <span class="stat-tear"></span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Units On Hand</span>
+          <span class="stat-value" id="statUnits">–</span>
+          <span class="stat-tear"></span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Stock Value</span>
+          <span class="stat-value" id="statValue">–</span>
+          <span class="stat-tear"></span>
+        </div>
+        <div class="stat-card stat-card--warn">
+          <span class="stat-label">Reorder Alerts</span>
+          <span class="stat-value" id="statLow">–</span>
+          <span class="stat-tear"></span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Reorder Queue</h2>
+          <span class="panel-hint">Items at or below their reorder threshold</span>
+        </div>
+        <div id="lowStockList" class="reorder-list">
+          <p class="empty-note">Loading…</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRODUCTS VIEW -->
+    <section class="view" id="view-products">
+      <header class="view-head view-head--row">
+        <div>
+          <h1>Products</h1>
+          <p class="view-sub">Full stock manifest. Click a row to adjust or edit.</p>
+        </div>
+        <button class="btn btn--primary" id="btnAddProduct">+ New Product</button>
+      </header>
+
+      <div class="toolbar">
+        <input type="text" id="searchInput" class="input" placeholder="Search by name or SKU…" />
+        <select id="categoryFilter" class="input input--select">
+          <option value="">All categories</option>
+        </select>
+        <label class="checkbox">
+          <input type="checkbox" id="lowStockOnly" />
+          <span>Low stock only</span>
+        </label>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table" id="productsTable">
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Name</th>
+              <th>Category</th>
+              <th>Stock Level</th>
+              <th>Unit Price</th>
+              <th>Value</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="productsTbody">
+            <tr><td colspan="7" class="empty-note">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- LOG VIEW -->
+    <section class="view" id="view-log">
+      <header class="view-head">
+        <h1>Stock Log</h1>
+        <p class="view-sub">Chronological record of every stock movement.</p>
+      </header>
+
+      <div class="table-wrap">
+        <table class="table" id="logTable">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Product</th>
+              <th>Change</th>
+              <th>Balance After</th>
+              <th>Reason</th>
+            </tr>
+          </thead>
+          <tbody id="logTbody">
+            <tr><td colspan="5" class="empty-note">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Product Modal (Add/Edit) -->
+<div class="modal-backdrop" id="productModalBackdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="productModalTitle">New Product</h3>
+      <button class="modal-close" id="productModalClose">✕</button>
+    </div>
+    <form id="productForm" class="modal-form">
+      <input type="hidden" id="productId" />
+      <div class="form-row">
+        <label for="fSku">SKU</label>
+        <input type="text" id="fSku" required placeholder="SKU-1004" />
+      </div>
+      <div class="form-row">
+        <label for="fName">Name</label>
+        <input type="text" id="fName" required placeholder="Product name" />
+      </div>
+      <div class="form-row">
+        <label for="fCategory">Category</label>
+        <input type="text" id="fCategory" required placeholder="e.g. Electronics" list="categoryOptions" />
+        <datalist id="categoryOptions"></datalist>
+      </div>
+      <div class="form-row form-row--split">
+        <div>
+          <label for="fQuantity">Starting Quantity</label>
+          <input type="number" id="fQuantity" min="0" value="0" />
+        </div>
+        <div>
+          <label for="fReorder">Reorder Level</label>
+          <input type="number" id="fReorder" min="0" value="5" />
+        </div>
+      </div>
+      <div class="form-row form-row--split">
+        <div>
+          <label for="fPrice">Unit Price</label>
+          <input type="number" id="fPrice" min="0" step="0.01" value="0" />
+        </div>
+        <div>
+          <label for="fSupplier">Supplier</label>
+          <input type="text" id="fSupplier" placeholder="Optional" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn--ghost" id="btnDeleteProduct" style="display:none;">Delete</button>
+        <div class="modal-actions-right">
+          <button type="button" class="btn btn--ghost" id="productModalCancel">Cancel</button>
+          <button type="submit" class="btn btn--primary">Save Product</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Stock Adjust Modal -->
+<div class="modal-backdrop" id="adjustModalBackdrop">
+  <div class="modal modal--sm">
+    <div class="modal-head">
+      <h3>Adjust Stock — <span id="adjustProductName"></span></h3>
+      <button class="modal-close" id="adjustModalClose">✕</button>
+    </div>
+    <form id="adjustForm" class="modal-form">
+      <input type="hidden" id="adjustProductId" />
+      <div class="adjust-toggle">
+        <button type="button" class="toggle-btn is-active" data-dir="in">Stock In (+)</button>
+        <button type="button" class="toggle-btn" data-dir="out">Stock Out (−)</button>
+      </div>
+      <div class="form-row">
+        <label for="fAdjustAmount">Amount</label>
+        <input type="number" id="fAdjustAmount" min="1" value="1" required />
+      </div>
+      <div class="form-row">
+        <label for="fAdjustReason">Reason</label>
+        <input type="text" id="fAdjustReason" placeholder="e.g. Received shipment, Sold, Damaged" />
+      </div>
+      <div class="modal-actions">
+        <div class="modal-actions-right">
+          <button type="button" class="btn btn--ghost" id="adjustModalCancel">Cancel</button>
+          <button type="submit" class="btn btn--primary">Confirm</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
